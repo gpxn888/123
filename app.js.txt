@@ -69,13 +69,18 @@ function buildCommonArgs({preferBrowser=true, allowFile=true, allowAndroid=true}
 
 
   // ① 浏览器 Cookie（最优）
-   if (preferBrowser) {
-    args.push('--cookies-from-browser', 'chrome:/home/desktop/.config/google-chrome');
-}
+  const browserCookieRaw = COOKIES_FROM_BROWSER.trim();
+  const browserCookieDisabled = ['0','false','off','no','none','disabled','disable','-'].includes(browserCookieRaw.toLowerCase());
+  const browserCookieSource = browserCookieDisabled ? '' : (browserCookieRaw || 'chrome:/home/desktop/.config/google-chrome');
+
+  if (preferBrowser && browserCookieSource) {
+    args.push('--cookies-from-browser', browserCookieSource);
+  }
+
   // ② cookies.txt 兜底
-  else if (!COOKIES_FROM_BROWSER && allowFile && fs.existsSync(COOKIES_FILE)) {
-    // file-cookies disabled
-}
+  if ((!preferBrowser || !browserCookieSource) && allowFile && COOKIES_FILE && fs.existsSync(COOKIES_FILE)) {
+    args.push('--cookies', COOKIES_FILE);
+  }
 
   // ③ Android 提取器（最后兜底）
   if (allowAndroid && YT_EXTRACTOR_ARGS) {
